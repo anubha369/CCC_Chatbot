@@ -1,0 +1,477 @@
+/* Scoped styles for the embeddable <IraWidget /> component */
+.ira-root {
+  --ira-panel-bg: rgba(11, 21, 35, 0.94);
+  --ira-panel-border: rgba(125, 211, 252, 0.22);
+  --ira-bubble-bot: rgba(16, 30, 49, 0.92);
+  --ira-bubble-bot-border: rgba(148, 197, 255, 0.16);
+  --ira-text-primary: #edf6ff;
+  --ira-text-secondary: #90a8c3;
+  --ira-cyan-bright: #7dd3fc;
+  --ira-font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ira-font-display: "Space Grotesk", "Inter", sans-serif;
+
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 16px;
+  font-family: var(--ira-font-sans);
+  color: var(--ira-text-primary);
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ira-root *,
+.ira-root *::before,
+.ira-root *::after {
+  box-sizing: border-box;
+}
+
+.ira-panel {
+  width: min(392px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 130px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  border: 1px solid var(--ira-panel-border);
+  background: var(--ira-panel-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(56, 189, 248, 0.08),
+    inset 0 1px 0 rgba(186, 230, 253, 0.14);
+  overflow: hidden;
+  animation: ira-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ira-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ira-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(16, 36, 58, 0.72) 0%,
+    rgba(11, 21, 35, 0.4) 100%
+  );
+}
+
+.ira-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.ira-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle at 30% 25%,
+    #67e8f9 0%,
+    #0ea5e9 55%,
+    #075985 100%
+  );
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  font-family: var(--ira-font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #031525;
+  letter-spacing: -0.02em;
+}
+
+.ira-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.ira-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ira-title {
+  margin: 0;
+  font-family: var(--ira-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f4f9ff;
+  line-height: 1.2;
+}
+
+.ira-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.ira-status-dot.online {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+}
+
+.ira-status-dot.offline {
+  background: #f87171;
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.6);
+}
+
+.ira-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--ira-text-secondary);
+}
+
+.ira-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ira-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ira-text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.ira-icon-btn:hover {
+  color: var(--ira-text-primary);
+  background: rgba(125, 211, 252, 0.1);
+  border-color: rgba(125, 211, 252, 0.2);
+}
+
+.ira-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.24) transparent;
+}
+
+.ira-messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ira-messages::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.24);
+  border-radius: 999px;
+}
+
+.ira-msg-row {
+  display: flex;
+  width: 100%;
+}
+
+.ira-msg-row.user {
+  justify-content: flex-end;
+}
+
+.ira-msg-row.bot {
+  justify-content: flex-start;
+}
+
+.ira-bubble {
+  max-width: 86%;
+  padding: 11px 14px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.ira-bubble.bot {
+  background: var(--ira-bubble-bot);
+  border: 1px solid var(--ira-bubble-bot-border);
+  border-top-left-radius: 5px;
+  color: var(--ira-text-primary);
+}
+
+.ira-bubble.bot.error {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(45, 18, 25, 0.72);
+  color: #fecaca;
+}
+
+.ira-bubble.user {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #031321;
+  font-weight: 500;
+  border-top-right-radius: 5px;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.24);
+}
+
+.ira-bubble.bot p {
+  margin: 0 0 8px;
+}
+
+.ira-bubble.bot p:last-child {
+  margin-bottom: 0;
+}
+
+.ira-bubble.bot ul,
+.ira-bubble.bot ol {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+}
+
+.ira-bubble.bot li {
+  margin: 4px 0;
+}
+
+.ira-bubble.bot strong {
+  color: #f8fbff;
+  font-weight: 600;
+}
+
+.ira-bubble.bot a {
+  color: #67e8f9;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ira-bubble.bot a:hover {
+  color: #bae6fd;
+}
+
+.ira-bubble.bot code {
+  background: rgba(125, 211, 252, 0.12);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 0.84em;
+}
+
+.ira-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 16px;
+}
+
+.ira-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ira-cyan-bright);
+  opacity: 0.45;
+  animation: ira-bounce 1.2s infinite ease-in-out;
+}
+
+.ira-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ira-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ira-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.ira-chips {
+  padding: 0 14px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ira-chip {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(14, 29, 48, 0.72);
+  color: #dcefff;
+  font-family: var(--ira-font-sans);
+  font-size: 0.79rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 140ms ease;
+}
+
+.ira-chip:hover {
+  border-color: rgba(103, 232, 249, 0.65);
+  background: rgba(20, 48, 76, 0.9);
+  transform: translateY(-1px);
+}
+
+.ira-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(125, 211, 252, 0.1);
+  background: rgba(8, 16, 28, 0.75);
+}
+
+.ira-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(10, 20, 34, 0.92);
+  color: var(--ira-text-primary);
+  font-family: var(--ira-font-sans);
+  font-size: 0.89rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ira-input::placeholder {
+  color: #6d85a1;
+}
+
+.ira-input:focus {
+  border-color: rgba(103, 232, 249, 0.68);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+}
+
+.ira-send-btn {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #bae6fd 0%,
+    #38bdf8 55%,
+    #0284c7 100%
+  );
+  color: #031525;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
+}
+
+.ira-send-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.04);
+  filter: brightness(1.08);
+}
+
+.ira-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ira-launcher {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(186, 230, 253, 0.72);
+  background: radial-gradient(
+    circle at 50% 42%,
+    #e0f7ff 0%,
+    #7dd3fc 36%,
+    #0ea5e9 72%,
+    #0369a1 100%
+  );
+  color: #041b2d;
+  font-family: var(--ira-font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.58),
+    0 0 60px rgba(14, 165, 233, 0.28),
+    inset 0 2px 6px rgba(255, 255, 255, 0.72),
+    inset 0 -6px 12px rgba(2, 132, 199, 0.45);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.ira-launcher-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  pointer-events: none;
+  animation: ira-pulse 2.8s infinite ease-in-out;
+}
+
+@keyframes ira-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.15;
+  }
+}
+
+.ira-launcher:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 36px rgba(103, 232, 249, 0.78),
+    0 0 70px rgba(14, 165, 233, 0.35),
+    inset 0 2px 8px rgba(255, 255, 255, 0.85);
+}
+
+.ira-launcher-label {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 720px) {
+  .ira-root {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .ira-panel {
+    width: calc(100vw - 28px);
+    height: min(560px, calc(100vh - 108px));
+  }
+
+  .ira-launcher {
+    width: 60px;
+    height: 60px;
+    font-size: 0.9rem;
+  }
+}

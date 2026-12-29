@@ -1,0 +1,23 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# macOS
+.DS_Store
+
+# Generated RAG index
+data/rag_index.json
+
+# Society data workbooks (keep local only)
+*.xlsx
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
