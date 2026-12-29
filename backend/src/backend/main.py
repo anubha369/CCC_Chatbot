@@ -69,7 +69,7 @@ def health_check():
         with SessionLocal() as db:
             db.execute(text("SELECT 1"))
             db_connected = True
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Health check database failure")
         db_connected = False
 
@@ -88,7 +88,7 @@ def api_stats():
             stats = get_public_stats(db)
             stats["rag_chunks"] = count_indexed_chunks()
             return stats
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in /api/stats")
         raise HTTPException(
             status_code=503, detail="Database is temporarily unavailable."
@@ -117,7 +117,7 @@ def api_domains():
                 }
                 for d in domains
             ]
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in /api/domains")
         raise HTTPException(
             status_code=503, detail="Database is temporarily unavailable."

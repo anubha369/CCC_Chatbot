@@ -190,7 +190,7 @@ def member_node(state: ChatState) -> dict:
                 "has_data": True,
                 "db_error": False,
             }
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in member_node for term=%r", term)
         return _db_error_state("database:members")
 
@@ -262,7 +262,7 @@ def domain_node(state: ChatState) -> dict:
                 "has_data": True,
                 "db_error": False,
             }
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in domain_node for term=%r", term)
         return _db_error_state("database:domains")
 
@@ -351,7 +351,7 @@ def event_node(state: ChatState) -> dict:
                 "has_data": True,
                 "db_error": False,
             }
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in event_node for term=%r event=%r", term, event_name)
         return _db_error_state("database:events")
 
@@ -437,7 +437,7 @@ def project_node(state: ChatState) -> dict:
                 "has_data": True,
                 "db_error": False,
             }
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception(
             "Database error in project_node for term=%r requested_member=%r",
             term,
@@ -476,7 +476,7 @@ def team_node(state: ChatState) -> dict:
                 "has_data": True,
                 "db_error": False,
             }
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in team_node for term=%r", term)
         return _db_error_state("database:team_structure")
 
@@ -499,7 +499,7 @@ def society_node(state: ChatState) -> dict:
                 parts.append("Approved Society Info & FAQs:")
                 parts.extend(format_society_info(i) for i in infos[:8])
                 sources.append("database:society_info")
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in society_node for term=%r", term)
         return _db_error_state("database:society_info")
 
@@ -554,7 +554,7 @@ def general_node(state: ChatState) -> dict:
                     "Cloud Computing Cell (CCC) is a college technical society. "
                     "Ask me about domains, members, events, projects, team structure, or FAQs."
                 )
-    except SQLAlchemyError:
+    except (SQLAlchemyError, RuntimeError):
         logger.exception("Database error in general_node")
         if not parts:
             return _db_error_state("database:domains")
