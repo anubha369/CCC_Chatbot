@@ -203,10 +203,15 @@ def _extract_json(text: str) -> dict[str, Any] | None:
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
         return None
-    try:
-        return json.loads(match.group(0))
-    except Exception:
-        return None
+    raw = match.group(0)
+    for candidate in (raw, re.sub(r'[\r\n]+', '', raw)):
+        try:
+            data = json.loads(candidate, strict=False)
+            if isinstance(data, dict):
+                return {str(k).strip(): v for k, v in data.items()}
+        except Exception:
+            continue
+    return None
 
 
 def _format_history(history: list[dict[str, str]] | None) -> str:
