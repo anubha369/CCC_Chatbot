@@ -8,9 +8,11 @@ from fastapi.testclient import TestClient
 from backend.config import Settings
 from backend.database.connection import SessionLocal
 from backend.database.queries import (
+    count_unique_members_by_domain,
     get_domain_member_counts,
     get_member_projects,
     get_member_stats,
+    get_members_by_domain,
     search_members,
 )
 from backend.graph.routing import route_query
@@ -38,6 +40,80 @@ class TestDatabaseQueries(unittest.TestCase):
         ml_counts = get_domain_member_counts(self.db, "ML")
         ai_counts = get_domain_member_counts(self.db, "AI/ML")
         self.assertEqual(ml_counts, ai_counts)
+
+    def test_web_domain_group_includes_frontend_and_backend(self):
+        web_counts = {
+            r["name"]: r["member_count"]
+            for r in get_domain_member_counts(self.db, "Web Development")
+        }
+        self.assertEqual(
+            set(web_counts.keys()),
+            {"Web Development", "Frontend", "Backend"},
+        )
+        unique_total = count_unique_members_by_domain(self.db, "Web Development")
+        self.assertEqual(unique_total, sum(web_counts.values()))
+
+        web_members = search_members(self.db, "web developers")
+        self.assertEqual(len(web_members), unique_total)
+        by_domain = get_members_by_domain(self.db, "web")
+        self.assertEqual([m.id for m in web_members], [m.id for m in by_domain])
+
+        # Year + role filter still narrows properly across Frontend and Backend
+        second_yr_web = search_members(self.db, "2nd year web developers")
+        self.assertGreater(len(second_yr_web), 0)
+        for m in second_yr_web:
+            self.assertIn("2nd year", (m.year or "").lower())
+            self.assertTrue(
+                any(d.name in {"Web Development", "Frontend", "Backend"} for d in m.domains)
+            )
+
+        # Narrow queries stay isolated
+        fe_members = search_members(self.db, "frontend developers")
+        be_members = search_members(self.db, "backend developers")
+        self.assertEqual(len(fe_members), web_counts["Frontend"])
+        self.assertEqual(len(be_members), web_counts["Backend"])
+
+    def test_web_domain_group_includes_frontend_and_backend(self):
+        web_counts = {
+            r["name"]: r["member_count"]
+            for r in get_domain_member_counts(self.db, "Web Development")
+        }
+        self.assertEqual(
+            set(web_counts.keys()),
+            {"Web Development", "Frontend", "Backend"},
+        )
+        unique_total = count_unique_members_by_domain(self.db, "Web Development")
+        self.assertEqual(unique_total, sum(web_counts.values()))
+
+        web_all = search_members(self.db, "Web Development")
+        self.assertEqual(len(web_all), unique_total)
+        by_domain = get_members_by_domain(self.db, "web")
+        self.assertEqual([m.id for m in web_all], [m.id for m in by_domain])
+
+        # Role token ("developers") still filters by designation across the grouped domains
+        web_devs = search_members(self.db, "web developers")
+        self.assertGreater(len(web_devs), 0)
+        self.assertLessEqual(len(web_devs), unique_total)
+        for m in web_devs:
+            self.assertIn("developer", (m.designation or "").lower())
+            self.assertTrue(
+                any(d.name in {"Web Development", "Frontend", "Backend"} for d in m.domains)
+            )
+
+        # Year + role filter still narrows properly across Frontend and Backend
+        second_yr_web = search_members(self.db, "2nd year web developers")
+        self.assertGreater(len(second_yr_web), 0)
+        for m in second_yr_web:
+            self.assertIn("2nd year", (m.year or "").lower())
+            self.assertTrue(
+                any(d.name in {"Web Development", "Frontend", "Backend"} for d in m.domains)
+            )
+
+        # Narrow queries stay isolated
+        fe_members = search_members(self.db, "Frontend")
+        be_members = search_members(self.db, "Backend")
+        self.assertEqual(len(fe_members), web_counts["Frontend"])
+        self.assertEqual(len(be_members), web_counts["Backend"])
 
     def test_search_members_handles_hinglish_and_year(self):
         res_2nd = search_members(self.db, "second-year members")
@@ -152,6 +228,25 @@ class TestFallbackModeWithoutGemini(unittest.TestCase):
         # 6. Backend count
         r_be_cnt = self._ask("Backend mein kitne members hain?")
         self.assertIn(str(self.counts["Backend"]), r_be_cnt["answer"])
+
+        # 6b. Web count includes Web Development, Frontend, Backend + combined unique total
+        r_web_cnt = self._ask("Web mein kitne members hain?")
+        web_total = (
+            self.counts["Web Development"]
+            + self.counts["Frontend"]
+            + self.counts["Backend"]
+        )
+        self.assertIn("Web Development", r_web_cnt["answer"])
+        self.assertIn("Frontend", r_web_cnt["answer"])
+        self.assertIn("Backend", r_web_cnt["answer"])
+        self.assertIn(str(web_total), r_web_cnt["answer"])
+
+        # 6c. Web developers listing includes Frontend and Backend members
+        r_web_list = self._ask("web developers")
+        self.assertEqual(r_web_list["intent"], "MEMBER_LOOKUP")
+        self.assertIn("Aditya Srivastava", r_web_list["answer"])
+        self.assertIn("Mayuri Chamoli", r_web_list["answer"])
+        self.assertIn("Vanshika Kumari", r_web_list["answer"])
 
         # 7. All-domain counts
         r_all = self._ask("Sabhi domains mein kitne members hain?")

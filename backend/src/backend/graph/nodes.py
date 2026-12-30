@@ -5,6 +5,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from backend.database.connection import SessionLocal
 from backend.database.member_queries import get_all_members
 from backend.database.queries import (
+    DOMAIN_GROUPS,
+    count_unique_members_by_domain,
     extract_event_name,
     get_all_domains,
     get_domain_member_counts,
@@ -112,6 +114,14 @@ def member_node(state: ChatState) -> dict:
                     lines = ["Member count(s) from current CCC records:"]
                     for row in domain_counts:
                         lines.append(f"- {row['name']}: {row['member_count']} member(s)")
+                    if len(domain_counts) > 1:
+                        unique_total = count_unique_members_by_domain(db, term)
+                        lines.append(
+                            f"Combined unique total across these domains: {unique_total} member(s)"
+                        )
+                        lines.append(
+                            "Note: Include ALL listed domain counts above AND the combined unique total in your answer."
+                        )
                     return {
                         "context": "\n".join(lines),
                         "sources": ["database:domains", "database:members"],
@@ -168,6 +178,17 @@ def member_node(state: ChatState) -> dict:
             )
             if len(members) > 40:
                 lines.append(f"...and {len(members) - 40} more.")
+
+            matched_domain_names = {d.name for m in display_members for d in m.domains}
+            if len(matched_domain_names) > 1 and any(
+                matched_domain_names.issubset(group_domains)
+                for group_domains in DOMAIN_GROUPS.values()
+            ):
+                group_label = _join_labels(sorted(matched_domain_names))
+                lines.append(
+                    f"Note: ALL {len(display_members)} members above belong to this query (covering {group_label}) — "
+                    "list EVERY one of them grouped clearly by domain. Do NOT omit any domain or member."
+                )
 
             if not show_links:
                 available_types = []

@@ -46,6 +46,15 @@ EXTRA_DOMAIN_ALIASES: dict[str, str] = {
     "artificial intelligence": "AI/ML",
 }
 
+# Umbrella domain groups expanded for member/count lookups so broad queries include sub-domains.
+DOMAIN_GROUPS: dict[str, tuple[str, ...]] = {
+    "Web Development": ("Web Development", "Frontend", "Backend"),
+}
+DOMAIN_GROUPS: dict[str, tuple[str, ...]] = {
+    "Web Development": ("Web Development", "Frontend", "Backend"),
+}
+
+
 YEAR_PATTERNS: list[tuple[str, str]] = [
     (r"\b(1st|first)[\s-]*year?\b|\b1st\b", "1st year"),
     (r"\b(2nd|second)[\s-]*year?\b|\b2nd\b", "2nd year"),
@@ -81,6 +90,20 @@ def resolve_domain_alias(raw_name: str) -> str:
     return normalize_domain_name(cleaned)
 
 
+def expand_domain_patterns(raw_name: str) -> list[str]:
+    """Return ILIKE patterns for a domain name, expanding umbrella groups like Web Development."""
+    cleaned = raw_name.strip()
+    if not cleaned:
+        return []
+    canonical = resolve_domain_alias(cleaned)
+    patterns = [f"%{cleaned}%"]
+    if canonical:
+        for group_domain in DOMAIN_GROUPS.get(canonical, (canonical,)):
+            if group_domain.lower() != cleaned.lower():
+                patterns.append(f"%{group_domain}%")
+    return list(dict.fromkeys(patterns))
+
+
 def _extract_year_filter(text: str) -> tuple[str | None, str]:
     for pattern, canonical in YEAR_PATTERNS:
         if re.search(pattern, text, re.IGNORECASE):
@@ -96,7 +119,14 @@ def _normalize_compact(text: str) -> str:
 def _row_matches_token(member: Member, token: str) -> bool:
     t_low = token.lower()
     t_norm = _normalize_compact(token)
-    canonical_domain = resolve_domain_alias(token).lower()
+    canonical_domain = resolve_domain_alias(token)
+    canonical_low = canonical_domain.lower()
+    group_domains = [d.lower() for d in DOMAIN_GROUPS.get(canonical_domain, ())]
+    if group_domains:
+        domain_names = " ".join(d.name for d in member.domains).lower()
+        if any(gd in domain_names for gd in group_domains):
+            return True
+
     fields = [
         member.name or "",
         member.year or "",
@@ -111,11 +141,30 @@ def _row_matches_token(member: Member, token: str) -> bool:
         f_low = field.lower()
         if t_low in f_low:
             return True
-        if canonical_domain and canonical_domain != t_low and canonical_domain in f_low:
+        if canonical_low and canonical_low != t_low and canonical_low in f_low:
             return True
         if t_norm and t_norm in _normalize_compact(field):
             return True
     return False
+
+
+def _domain_query_patterns(domain_query: str) -> list[str]:
+    raw = domain_query.strip()
+    if not raw:
+        return []
+    canonical = resolve_domain_alias(raw)
+    if canonical in DOMAIN_GROUPS or raw.lower() in EXTRA_DOMAIN_ALIASES or canonical in EXTRA_DOMAIN_ALIASES.values():
+        return expand_domain_patterns(raw)
+
+    patterns = expand_domain_patterns(raw)
+    tokens = [
+        tok
+        for tok in re.findall(r"[a-zA-Z0-9/&+-]+", raw)
+        if tok.lower() not in NOISE_WORDS and tok.lower() != "development"
+    ]
+    for tok in tokens:
+        patterns.extend(expand_domain_patterns(tok))
+    return list(dict.fromkeys(patterns))
 
 
 def get_domain_member_counts(
@@ -141,24 +190,7 @@ def get_domain_member_counts(
     )
 
     if domain_query:
-        raw = domain_query.strip()
-        canonical = resolve_domain_alias(raw)
-        patterns = [f"%{raw}%"]
-        if canonical and canonical.lower() != raw.lower():
-            patterns.append(f"%{canonical}%")
-        # Strip trailing generic words like "domain" or "members"
-        tokens = [
-            tok
-            for tok in re.findall(r"[a-zA-Z0-9/&+-]+", raw)
-            if tok.lower() not in NOISE_WORDS
-        ]
-        for tok in tokens:
-            t_canon = resolve_domain_alias(tok)
-            patterns.append(f"%{tok}%")
-            if t_canon.lower() != tok.lower():
-                patterns.append(f"%{t_canon}%")
-        # Deduplicate patterns
-        unique_patterns = list(dict.fromkeys(patterns))
+        unique_patterns = _domain_query_patterns(domain_query)
         stmt = stmt.where(or_(*[Domain.name.ilike(p) for p in unique_patterns]))
 
     rows = db.execute(stmt).all()
@@ -170,6 +202,26 @@ def get_domain_member_counts(
         }
         for code, name, cnt in rows
     ]
+
+
+def count_unique_members_by_domain(
+    db: Session,
+    domain_query: str,
+    only_consented: bool = True,
+) -> int:
+    """Return exact SQL COUNT(DISTINCT Member.id) across matching/grouped domains."""
+    unique_patterns = _domain_query_patterns(domain_query)
+    if not unique_patterns:
+        return 0
+    stmt = (
+        select(func.count(func.distinct(Member.id)))
+        .join(member_domains, member_domains.c.member_id == Member.id)
+        .join(Domain, Domain.id == member_domains.c.domain_id)
+        .where(or_(*[Domain.name.ilike(p) for p in unique_patterns]))
+    )
+    if only_consented:
+        stmt = stmt.where(Member.sharing_consent.is_(True))
+    return int(db.scalar(stmt) or 0)
 
 
 def search_members(
@@ -308,10 +360,7 @@ def get_domains_by_query(db: Session, query: str | None = None) -> list[Domain]:
 def get_members_by_domain(
     db: Session, domain_query: str, only_consented: bool = True
 ) -> list[Member]:
-    canonical = resolve_domain_alias(domain_query)
-    patterns = [f"%{domain_query.strip()}%"]
-    if canonical and canonical.lower() != domain_query.strip().lower():
-        patterns.append(f"%{canonical}%")
+    patterns = expand_domain_patterns(domain_query)
 
     stmt = (
         select(Member)
