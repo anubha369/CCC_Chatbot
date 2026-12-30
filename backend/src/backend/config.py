@@ -34,7 +34,7 @@ class Settings:
         "GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-001"
     )
     groq_api_key: str | None = _clean_secret(os.getenv("GROQ_API_KEY"))
-    groq_model: str = _clean_secret(os.getenv("GROQ_MODEL")) or "llama-3.3-70b-versatile"
+    groq_model: str = _clean_secret(os.getenv("GROQ_MODEL")) or "qwen/qwen3.8-27b"
     openrouter_api_key: str | None = _clean_secret(os.getenv("OPENROUTER_API_KEY"))
     openrouter_model: str = (
         _clean_secret(os.getenv("OPENROUTER_MODEL"))
