@@ -792,8 +792,6 @@ def format_member(
             parts.append(f"  Skills: {member.technical_skills}")
         if member.bio:
             parts.append(f"  Bio: {member.bio}")
-        else:
-            parts.append("  Bio: Not listed in records")
 
     # Determine exact link fields to include
     if requested_links is None:
@@ -945,8 +943,10 @@ def generate_answer(
         "table names, internal IDs/codes (like D-AI-ML or M001), draft counts, or re-importing.\n"
         "2. For CCC-specific facts (members, counts, roles, events, projects, dates, links, policies), use ONLY the provided context. "
         "NEVER invent, estimate, or recalculate numbers, member names, dates, links, contact details, or policies.\n"
-        "3. NEVER invent personality traits or subjective praise (such as 'dedicated', 'hardworking', 'talented', 'wonderful', 'always ready to help') "
-        "unless explicitly stated in the member's Bio.\n"
+        "3. NEVER invent personality traits (such as 'dedicated', 'hardworking', 'funny', 'always ready to help') "
+        "unless explicitly stated in the member's Bio. When asked 'kaisa hai' / 'kaisi hai' / 'tell me about <member>' without a bio, "
+        "do NOT awkwardly say 'Bio: Not listed in records' — instead give a warm, natural 1-2 sentence factual summary using their real "
+        "designation, year, branch, domain, and skills (and briefly add that personal details beyond their CCC profile aren't listed only if they specifically asked about personality).\n"
         "4. Do NOT claim a matched result is 'the only' item in CCC when other items exist in the context.\n"
         "5. If the user asks about a general tech concept/domain (like ML, Frontend, Cloud) and CCC hasn't "
         "published its official description yet, briefly explain the concept in 2-3 simple sentences and clearly note "
