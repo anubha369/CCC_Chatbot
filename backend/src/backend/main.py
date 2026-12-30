@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.config import settings
-from backend.database.connection import SessionLocal
+from backend.database.connection import DB_INIT_ERROR, SessionLocal
 from backend.database.queries import get_all_domains, get_domain_member_counts, get_public_stats
 from backend.graph.workflow import chatbot
 from backend.rag.retrieval import count_indexed_chunks
@@ -65,17 +65,22 @@ def root():
 @app.get("/health")
 def health_check():
     db_connected = False
+    db_error = DB_INIT_ERROR
     try:
         with SessionLocal() as db:
             db.execute(text("SELECT 1"))
             db_connected = True
-    except (SQLAlchemyError, RuntimeError):
+            db_error = None
+    except (SQLAlchemyError, RuntimeError) as exc:
         logger.exception("Health check database failure")
         db_connected = False
+        if not db_error:
+            db_error = type(exc).__name__
 
     return {
         "status": "ok" if db_connected else "degraded",
         "db_connected": db_connected,
+        "db_error": db_error,
         "llm_configured": settings.llm_configured,
         "rag_chunks": count_indexed_chunks(),
     }

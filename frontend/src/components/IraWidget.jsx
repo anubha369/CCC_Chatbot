@@ -96,7 +96,7 @@ export default function IraWidget({
       }
       const message = error.status
         ? `Sorry, something went wrong (${error.message}).`
-        : "I couldn't reach the CCC backend right now. Please make sure the FastAPI server is running on port 8000.";
+        : "I couldn't reach the CCC backend right now. Please try again in a moment.";
       setMessages((prev) => [
         ...prev,
         createMessage("bot", message, { isError: true }),
