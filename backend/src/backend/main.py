@@ -75,7 +75,21 @@ def health_check():
         logger.exception("Health check database failure")
         db_connected = False
         if not db_error:
-            db_error = type(exc).__name__
+            raw_msg = str(getattr(exc, "orig", exc)).splitlines()[0]
+            # Strip potential URL/credential substrings before exposing a diagnostic label
+            lower = raw_msg.lower()
+            if "password authentication failed" in lower:
+                db_error = "password_auth_failed"
+            elif "network is unreachable" in lower or "cannot assign requested address" in lower:
+                db_error = "ipv6_unreachable_use_session_pooler"
+            elif "name or service not known" in lower or "failed to resolve" in lower:
+                db_error = "dns_host_not_found"
+            elif "tenant or user not found" in lower:
+                db_error = "invalid_pooler_username"
+            elif "timeout" in lower:
+                db_error = "connection_timeout"
+            else:
+                db_error = type(exc).__name__
 
     return {
         "status": "ok" if db_connected else "degraded",

@@ -15,9 +15,13 @@ def _normalize_database_url(url: str | None) -> str | None:
     if not cleaned:
         return None
     if cleaned.startswith("postgres://"):
-        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
-    if cleaned.startswith("postgresql://"):
-        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+        cleaned = "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    elif cleaned.startswith("postgresql://"):
+        cleaned = "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    # Ensure TLS for Supabase hosts when sslmode is not already specified
+    if ("supabase.co" in cleaned or "supabase.com" in cleaned) and "sslmode=" not in cleaned:
+        sep = "&" if "?" in cleaned else "?"
+        cleaned = f"{cleaned}{sep}sslmode=require"
     return cleaned
 
 
