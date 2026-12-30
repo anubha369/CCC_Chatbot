@@ -33,6 +33,13 @@ class Settings:
     gemini_embedding_model: str = os.getenv(
         "GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-001"
     )
+    groq_api_key: str | None = _clean_secret(os.getenv("GROQ_API_KEY"))
+    groq_model: str = _clean_secret(os.getenv("GROQ_MODEL")) or "llama-3.3-70b-versatile"
+    openrouter_api_key: str | None = _clean_secret(os.getenv("OPENROUTER_API_KEY"))
+    openrouter_model: str = (
+        _clean_secret(os.getenv("OPENROUTER_MODEL"))
+        or "meta-llama/llama-3.3-70b-instruct:free"
+    )
     cors_origins: tuple[str, ...] = tuple(
         _parse_origins(
             os.getenv(
@@ -47,8 +54,19 @@ class Settings:
     rag_index_path: Path = PROJECT_ROOT / "data" / "rag_index.json"
 
     @property
+    def configured_llm_providers(self) -> tuple[str, ...]:
+        providers: list[str] = []
+        if self.google_api_key and self.google_api_key.strip():
+            providers.append("gemini")
+        if self.groq_api_key and self.groq_api_key.strip():
+            providers.append("groq")
+        if self.openrouter_api_key and self.openrouter_api_key.strip():
+            providers.append("openrouter")
+        return tuple(providers)
+
+    @property
     def llm_configured(self) -> bool:
-        return bool(self.google_api_key and self.google_api_key.strip())
+        return bool(self.configured_llm_providers)
 
 
 settings = Settings()

@@ -182,7 +182,11 @@ class TestFallbackModeWithoutGemini(unittest.TestCase):
 
     def setUp(self):
         self.client = TestClient(app)
-        self.fake_settings = Settings(google_api_key="")
+        self.fake_settings = Settings(
+            google_api_key="",
+            groq_api_key="",
+            openrouter_api_key="",
+        )
         with SessionLocal() as db:
             self.counts = {
                 r["name"]: r["member_count"]
@@ -284,6 +288,27 @@ class TestFallbackModeWithoutGemini(unittest.TestCase):
         )
         self.assertEqual(ans, "DB offline")
         self.assertFalse(used)
+
+        # 12b. Multi-provider fallback (Gemini fails -> Groq answers)
+        multi_settings = Settings(
+            google_api_key="fake-gemini",
+            groq_api_key="fake-groq",
+            openrouter_api_key="",
+        )
+        with (
+            patch("backend.services.response.settings", multi_settings),
+            patch("backend.services.response._get_llm", side_effect=RuntimeError("429 quota")),
+            patch(
+                "backend.services.response._invoke_openai_compatible",
+                return_value="Fallback reply from Groq!",
+            ) as mock_oai,
+        ):
+            ans_mp, used_mp = generate_answer(
+                "who is shubham", "MEMBER_LOOKUP", "Shubham Pandey - Developer", True
+            )
+            self.assertTrue(used_mp)
+            self.assertEqual(ans_mp, "Fallback reply from Groq!")
+            mock_oai.assert_called_once()
 
         # 13. Switching members in fallback mode
         hist = [

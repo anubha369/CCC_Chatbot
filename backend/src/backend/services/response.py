@@ -3,6 +3,8 @@ import json
 import logging
 import re
 from typing import Any
+import urllib.error
+import urllib.request
 
 from backend.config import settings
 from backend.database.models import (
@@ -181,6 +183,87 @@ def _get_llm():
         model=settings.gemini_model,
         google_api_key=settings.google_api_key,
     )
+
+
+def _invoke_openai_compatible(
+    url: str,
+    api_key: str,
+    model: str,
+    prompt: str,
+    timeout: int = 20,
+) -> str:
+    payload = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "CCC-Chatbot/0.1",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    choices = data.get("choices") or []
+    if not choices:
+        return ""
+    message = choices[0].get("message") or {}
+    return _content_to_text(message.get("content", "")).strip()
+
+
+def _invoke_llm(prompt: str) -> str:
+    """Try configured LLM providers in order (Gemini -> Groq -> OpenRouter)."""
+    last_error: Exception | None = None
+    for provider in settings.configured_llm_providers:
+        try:
+            if provider == "gemini":
+                response = _get_llm().invoke(prompt)
+                text = _content_to_text(response.content).strip()
+            elif provider == "groq":
+                text = _invoke_openai_compatible(
+                    url="https://api.groq.com/openai/v1/chat/completions",
+                    api_key=settings.groq_api_key or "",
+                    model=settings.groq_model,
+                    prompt=prompt,
+                )
+            elif provider == "openrouter":
+                text = _invoke_openai_compatible(
+                    url="https://openrouter.ai/api/v1/chat/completions",
+                    api_key=settings.openrouter_api_key or "",
+                    model=settings.openrouter_model,
+                    prompt=prompt,
+                )
+            else:
+                continue
+
+            if text:
+                return text
+            logger.warning("LLM provider '%s' returned empty response; trying next.", provider)
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            logger.warning(
+                "LLM provider '%s' failed with HTTP %s; trying next provider.",
+                provider,
+                exc.code,
+            )
+        except Exception as exc:
+            last_error = exc
+            logger.warning(
+                "LLM provider '%s' failed (%s); trying next provider.",
+                provider,
+                type(exc).__name__,
+            )
+
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("No LLM provider is configured or returned text.")
 
 
 def _content_to_text(content: Any) -> str:
@@ -682,8 +765,7 @@ def classify_query_structured(
             f"Latest message: {question}"
         )
         try:
-            response = _get_llm().invoke(prompt)
-            content = _content_to_text(response.content)
+            content = _invoke_llm(prompt)
             parsed = _extract_json(content)
             if parsed and parsed.get("intent") in VALID_INTENTS:
                 intent = str(parsed["intent"])
@@ -979,9 +1061,7 @@ def generate_answer(
     )
 
     try:
-        response = _get_llm().invoke(prompt)
-        content = _content_to_text(response.content)
-        answer = content.strip()
+        answer = _invoke_llm(prompt)
         if answer:
             return answer, True
     except Exception as exc:

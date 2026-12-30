@@ -96,6 +96,7 @@ def health_check():
         "db_connected": db_connected,
         "db_error": db_error,
         "llm_configured": settings.llm_configured,
+        "llm_providers": list(settings.configured_llm_providers),
         "rag_chunks": count_indexed_chunks(),
     }
 
