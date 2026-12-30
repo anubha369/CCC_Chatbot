@@ -16,10 +16,19 @@ def _parse_origins(raw: str) -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
+def _clean_secret(value: str | None) -> str | None:
+    if not value:
+        return None
+    cleaned = value.strip().strip('"').strip("'")
+    return cleaned or None
+
+
 @dataclass(frozen=True)
 class Settings:
-    database_url: str | None = os.getenv("DATABASE_URL")
-    google_api_key: str | None = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    database_url: str | None = _clean_secret(os.getenv("DATABASE_URL"))
+    google_api_key: str | None = _clean_secret(
+        os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    )
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     gemini_embedding_model: str = os.getenv(
         "GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-001"

@@ -160,6 +160,7 @@ STOP_NAME_TOKENS = {
     "detail", "info", "profile", "share", "give", "send", "please", "yes", "haan",
     "aur", "more", "next", "upcoming", "many", "how", "number", "total", "count",
     "sabhi", "every", "each", "skills", "skill", "bio", "worked", "on", "built",
+    "hi", "hii", "hiii", "hello", "hey", "heyy", "namaste", "hola", "yo",
 }
 
 
@@ -374,8 +375,12 @@ def _infer_active_member_from_history(
             ):
                 return ", ".join(unique_names)
         else:
-            # Skip pure follow-up user messages
-            if AFFIRMATIVE_FOLLOWUP_PATTERN.match(text) or PRONOUN_PATTERN.search(text):
+            # Skip pure greetings and follow-up user messages
+            if (
+                GREETING_ONLY_PATTERN.match(text)
+                or AFFIRMATIVE_FOLLOWUP_PATTERN.match(text)
+                or PRONOUN_PATTERN.search(text)
+            ):
                 continue
             domain_kw = _extract_domain_keyword(text)
             if domain_kw:
@@ -916,6 +921,13 @@ def generate_answer(
     if db_error:
         return context, False
 
+    if GREETING_ONLY_PATTERN.match(question) and not settings.llm_configured:
+        return (
+            "Hi! I'm Ira, the Cloud Computing Cell (CCC) assistant. "
+            "Ask me about our domains, members, events, workshops, or SPOCC recruitment!",
+            False,
+        )
+
     if not settings.llm_configured:
         return context, False
 
@@ -966,5 +978,11 @@ def generate_answer(
             return answer, True
     except Exception as exc:
         logger.warning("LLM answer generation failed (%s); returning grounded context.", type(exc).__name__)
+        if GREETING_ONLY_PATTERN.match(question):
+            return (
+                "Hi! I'm Ira, the Cloud Computing Cell (CCC) assistant. "
+                "Ask me about our domains, members, events, workshops, or SPOCC recruitment!",
+                False,
+            )
 
     return context, False
