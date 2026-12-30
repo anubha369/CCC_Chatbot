@@ -4,7 +4,7 @@
   publish = "dist"
 
 [build.environment]
-  VITE_API_URL = "https://ccc-chatbot-opal.vercel.app"
+  VITE_API_URL = "https://ccc-chatbot-8ytw.vercel.app"
 
 [[redirects]]
   from = "/*"
